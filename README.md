@@ -43,6 +43,7 @@ To look around first, `just demo` runs the exporter against a made-up account wi
 |---|---|
 | `CivoObjectStoreFillingUp` | an object store passes 80 % (warning) or 90 % (critical) of its maximum size |
 | `CivoObjectStoreUnhealthy`, `CivoObjectStoreEmpty` | an object store is not ready, or has held no object for 7 days |
+| `CivoObjectStoreIdle` | an object store's size and object count have not changed for 14 days; Civo reports no reads |
 | `CivoVolumeUnattached` | a volume older than 7 days is attached to nothing |
 | `CivoLoadBalancerOrphaned`, `CivoLoadBalancerNoBackends` | a load balancer's cluster is gone, or it has had no backend for a day |
 | `CivoKubernetesClusterNotReady`, `CivoKubernetesNodeNotActive` | a cluster is not ready, or a node not active |

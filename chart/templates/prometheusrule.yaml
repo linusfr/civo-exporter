@@ -57,6 +57,22 @@ spec:
           annotations:
             summary: "Object store {{`{{ $labels.name }}`}} has been empty for {{ $r.emptyObjectStoreFor }}"
             description: "An object store is billed for its maximum size, used or not. Delete it if nothing writes to it."
+        - alert: CivoObjectStoreIdle
+          # Civo reports no access logs, so idle means size and object count unchanged. The offset keeps object stores
+          # (or an exporter) younger than the window from firing.
+          expr: >-
+            (
+              max by (region, name) (changes(civo_objectstore_used_bytes[{{ $r.idleObjectStoreFor }}])) == 0
+              and on (region, name) max by (region, name) (changes(civo_objectstore_objects[{{ $r.idleObjectStoreFor }}])) == 0
+            )
+            and on (region, name) max by (region, name) (civo_objectstore_objects) > 0
+            and on (region, name) max by (region, name) (civo_objectstore_used_bytes offset {{ $r.idleObjectStoreFor }})
+          for: 1h
+          labels:
+            severity: info
+          annotations:
+            summary: "Object store {{`{{ $labels.name }}`}} has not changed for {{ $r.idleObjectStoreFor }}"
+            description: "Nothing has written to or deleted from it in that time; reads do not show. Delete it if nothing reads it either, or raise prometheusRule.idleObjectStoreFor for archives."
     - name: civo-volumes
       rules:
         - alert: CivoVolumeUnattached
