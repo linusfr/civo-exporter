@@ -68,8 +68,8 @@ panels = [
                   {"Value": "size"}, hide=("instance_id",)),
           fieldConfig={"defaults": {"unit": "bytes"}, "overrides": []}),
     panel(4, "Volumes: size attached vs. unattached", "piechart", 12, 26, 12, 8,
-          [{"expr": "sum(civo_volume_size_bytes * on (region, id) (civo_volume_attached == 0))", "legendFormat": "unattached"},
-           {"expr": "sum(civo_volume_size_bytes * on (region, id) (civo_volume_attached == 1))", "legendFormat": "attached"}],
+          [{"expr": "sum(civo_volume_size_bytes and on (region, id) (civo_volume_attached == 0))", "legendFormat": "unattached"},
+           {"expr": "sum(civo_volume_size_bytes and on (region, id) (civo_volume_attached == 1))", "legendFormat": "attached"}],
           fieldConfig={"defaults": {"unit": "bytes"}, "overrides": []}),
     panel(10, "Unused: empty object stores and load balancers without backends", "table", 0, 54, 24, 7,
           **table('label_replace(civo_objectstore_objects == 0, "kind", "object store", "", "")'
