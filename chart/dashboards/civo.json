@@ -23,7 +23,7 @@
   "panels": [
     {
       "id": 1,
-      "title": "Object stores: used of quota",
+      "title": "Object stores: used of maximum size",
       "type": "bargauge",
       "datasource": {
         "type": "prometheus",
@@ -42,7 +42,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "civo_objectstore_used_bytes / civo_objectstore_quota_bytes",
+          "expr": "civo_objectstore_used_bytes / civo_objectstore_max_size_bytes",
           "legendFormat": "{{name}}"
         }
       ],
@@ -86,9 +86,9 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 0,
+        "y": 23,
         "w": 12,
-        "h": 9
+        "h": 7
       },
       "targets": [
         {
@@ -439,7 +439,7 @@
     },
     {
       "id": 7,
-      "title": "Account quota used",
+      "title": "Account quota: usage of limit",
       "type": "bargauge",
       "datasource": {
         "type": "prometheus",
@@ -447,9 +447,9 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 23,
+        "y": 0,
         "w": 12,
-        "h": 7
+        "h": 9
       },
       "targets": [
         {
@@ -490,7 +490,8 @@
       "options": {
         "orientation": "horizontal",
         "displayMode": "gradient"
-      }
+      },
+      "description": "Civo's account limits. objectstore_gb counts the maximum sizes of all object stores, not the bytes in them."
     },
     {
       "id": 8,

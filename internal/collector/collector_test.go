@@ -117,9 +117,9 @@ func TestMetrics(t *testing.T) {
 # HELP civo_objectstore_used_bytes Bytes the object store uses, as Civo bills them.
 # TYPE civo_objectstore_used_bytes gauge
 civo_objectstore_used_bytes{name="backups",region="FRA1"} 2.097152e+06
-# HELP civo_objectstore_quota_bytes The object store's maximum size.
-# TYPE civo_objectstore_quota_bytes gauge
-civo_objectstore_quota_bytes{name="backups",region="FRA1"} 5.36870912e+11
+# HELP civo_objectstore_max_size_bytes The object store's maximum size.
+# TYPE civo_objectstore_max_size_bytes gauge
+civo_objectstore_max_size_bytes{name="backups",region="FRA1"} 5.36870912e+11
 # HELP civo_volume_attached Whether the volume is attached to an instance.
 # TYPE civo_volume_attached gauge
 civo_volume_attached{id="v1",name="pvc-a",region="FRA1"} 1
@@ -141,7 +141,7 @@ civo_loadbalancer_backends{id="lb1",name="ingress",region="FRA1"} 2
 civo_loadbalancer_backends{id="lb2",name="leftover",region="FRA1"} 0
 `
 	names := []string{
-		"civo_objectstore_used_bytes", "civo_objectstore_quota_bytes", "civo_volume_attached",
+		"civo_objectstore_used_bytes", "civo_objectstore_max_size_bytes", "civo_volume_attached",
 		"civo_kubernetes_cluster_upgrade_available", "civo_kubernetes_node_info", "civo_dns_records",
 		"civo_loadbalancer_backends",
 	}

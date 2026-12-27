@@ -7,7 +7,7 @@ import (
 var (
 	objectStoreInfo = prometheus.NewDesc("civo_objectstore_info",
 		"An object store; always 1.", []string{"region", "id", "name", "status", "credential"}, nil)
-	objectStoreQuota = prometheus.NewDesc("civo_objectstore_quota_bytes",
+	objectStoreMaxSize = prometheus.NewDesc("civo_objectstore_max_size_bytes",
 		"The object store's maximum size.", []string{"region", "name"}, nil)
 	objectStoreUsed = prometheus.NewDesc("civo_objectstore_used_bytes",
 		"Bytes the object store uses, as Civo bills them.", []string{"region", "name"}, nil)
@@ -24,7 +24,7 @@ func objectStoreMetrics(c API, region string) ([]prometheus.Metric, error) {
 	for _, s := range stores.Items {
 		out = append(out,
 			gauge(objectStoreInfo, 1, region, s.ID, s.Name, s.Status, s.OwnerInfo.Name),
-			gauge(objectStoreQuota, float64(s.MaxSize)*gib, region, s.Name),
+			gauge(objectStoreMaxSize, float64(s.MaxSize)*gib, region, s.Name),
 		)
 		stats, err := c.GetObjectStoreStats(s.ID)
 		if err != nil {
