@@ -39,7 +39,8 @@ def table(expr, rename, hide=()):
 
 def net_gross(by, selector):
     """A table of net cost and gross cost (net plus civo_charge_tax_rate) per value of the label by."""
-    net = f"sum by ({by}) ({selector})"
+    # max first: after an exporter restart the old pod's series overlap the new pod's for a few minutes.
+    net = f"sum by ({by}) (max by (period, code, currency) ({selector}))"
     gross = f"{net} * scalar(1 + (max(civo_charge_tax_rate) or vector(0)))"
     return {
         "targets": [{"expr": f"sort_desc({net})", "format": "table", "instant": True},
@@ -82,7 +83,7 @@ panels = [
     panel(12, "Cost by charge code, this month, net and gross", "table", 12, 0, 12, 8,
           **net_gross("code", 'civo_charge_cost{period="current"}')),
     panel(13, "Cost per month by charge code, net", "barchart", 0, 8, 24, 9,
-          [{"expr": "sum by (month, code) (civo_charge_month_cost)", "format": "table", "instant": True}],
+          [{"expr": "max by (month, code) (civo_charge_month_cost)", "format": "table", "instant": True}],
           transformations=[
               {"id": "groupingToMatrix", "options": {"rowField": "month", "columnField": "code", "valueField": "Value"}},
               {"id": "sortBy", "options": {"sort": [{"field": "month\\code"}]}},

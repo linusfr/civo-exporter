@@ -121,13 +121,13 @@ spec:
         - alert: CivoCostIncrease
           expr: >-
             (
-              sum by (currency) (civo_charge_cost{period="current"})
-              / sum by (currency) (civo_charge_cost{period="previous_to_date"}) > {{ $r.costIncrease.ratio }}
+              sum by (currency) (max by (code, currency) (civo_charge_cost{period="current"}))
+              / sum by (currency) (max by (code, currency) (civo_charge_cost{period="previous_to_date"})) > {{ $r.costIncrease.ratio }}
             )
             and on (currency)
             (
-              sum by (currency) (civo_charge_cost{period="current"})
-              - sum by (currency) (civo_charge_cost{period="previous_to_date"}) > {{ $r.costIncrease.minimum }}
+              sum by (currency) (max by (code, currency) (civo_charge_cost{period="current"}))
+              - sum by (currency) (max by (code, currency) (civo_charge_cost{period="previous_to_date"})) > {{ $r.costIncrease.minimum }}
             )
             and on () day_of_month() >= 3
           for: 6h

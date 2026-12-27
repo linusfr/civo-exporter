@@ -275,7 +275,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "sort_desc(sum by (period) (civo_charge_cost))",
+          "expr": "sort_desc(sum by (period) (max by (period, code, currency) (civo_charge_cost)))",
           "format": "table",
           "instant": true
         },
@@ -285,7 +285,7 @@
             "uid": "${datasource}"
           },
           "refId": "B",
-          "expr": "sum by (period) (civo_charge_cost) * scalar(1 + (max(civo_charge_tax_rate) or vector(0)))",
+          "expr": "sum by (period) (max by (period, code, currency) (civo_charge_cost)) * scalar(1 + (max(civo_charge_tax_rate) or vector(0)))",
           "format": "table",
           "instant": true
         }
@@ -337,7 +337,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "sort_desc(sum by (code) (civo_charge_cost{period=\"current\"}))",
+          "expr": "sort_desc(sum by (code) (max by (period, code, currency) (civo_charge_cost{period=\"current\"})))",
           "format": "table",
           "instant": true
         },
@@ -347,7 +347,7 @@
             "uid": "${datasource}"
           },
           "refId": "B",
-          "expr": "sum by (code) (civo_charge_cost{period=\"current\"}) * scalar(1 + (max(civo_charge_tax_rate) or vector(0)))",
+          "expr": "sum by (code) (max by (period, code, currency) (civo_charge_cost{period=\"current\"})) * scalar(1 + (max(civo_charge_tax_rate) or vector(0)))",
           "format": "table",
           "instant": true
         }
@@ -398,7 +398,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "sum by (month, code) (civo_charge_month_cost)",
+          "expr": "max by (month, code) (civo_charge_month_cost)",
           "format": "table",
           "instant": true
         }
