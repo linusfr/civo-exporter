@@ -117,7 +117,7 @@ jobs:
             -t "$image:$VERSION" -t "$image:latest" \
             --push
 
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
 
       # Packaged from the tag, not from Chart.yaml: version and appVersion are
       # both the number just cut, so chart 1.4.0 runs image 1.4.0 without
