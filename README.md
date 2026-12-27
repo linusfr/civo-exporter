@@ -32,10 +32,21 @@ regions and labels for the Prometheus Operator and Grafana's sidecar are in [`ch
 
 ```sh
 source bin/activate-hermit
+prek install --hook-type pre-commit --hook-type commit-msg   # once per clone
 just check                     # hooks, tests, chart, dashboard
 CIVO_TOKEN=… just run          # against a real account
 just dashboard                 # after editing scripts/dashboard.py
 ```
 
-Releases are cut from conventional commits on `main`: image `ghcr.io/linusfr/civo-exporter`, chart
-`oci://ghcr.io/linusfr/charts/civo-exporter`, both at the same version.
+Every merge to `main` releases the image `ghcr.io/linusfr/civo-exporter` and the chart
+`oci://ghcr.io/linusfr/charts/civo-exporter` at the same version, which the conventional commits since the last
+release decide:
+
+| Commit | Release |
+|---|---|
+| `feat!:` or a `BREAKING CHANGE:` footer | major |
+| `feat:` | minor |
+| `fix:` | patch |
+| `chore:`, `docs:`, `ci:`, `test:`, `refactor:`, … | none |
+
+Dependabot commits Go module and base image updates as `fix`, so they release; Action and hook updates as `chore`.
