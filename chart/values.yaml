@@ -47,6 +47,9 @@ prometheusRule:
     critical: 0.9
   # An object store without objects for this long is reported as unused.
   emptyObjectStoreFor: 7d
+  # An object store whose size and object count have not changed for this long is reported as idle. Needs Prometheus
+  # to keep at least this much history.
+  idleObjectStoreFor: 14d
   # A load balancer without backends for this long is reported as unused.
   loadBalancerWithoutBackendsFor: 1d
   # An unattached volume older than this is reported as unused.
