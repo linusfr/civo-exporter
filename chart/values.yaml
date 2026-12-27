@@ -9,8 +9,11 @@ civo:
   regions: [FRA1]
   # How often the exporter reads the Civo API; scrapes in between serve the last read.
   refreshInterval: 5m
+  # Collectors to run; empty runs all: objectstores, volumes, kubernetes, loadbalancers, dns, quota.
+  # Name only those the token's Civo role may read, or the others fail on every refresh.
+  collectors: []
 
-# The Civo API key. Civo has no read-only keys; the exporter only reads.
+# The Civo API key. The exporter only reads; a key of a user whose Civo role only reads is enough.
 # Either name an existing Secret, or set token and the chart creates one.
 existingSecret: ""
 existingSecretKey: CIVO_TOKEN

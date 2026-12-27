@@ -38,6 +38,10 @@ spec:
               value: {{ join "," .Values.civo.regions | quote }}
             - name: REFRESH_INTERVAL
               value: {{ .Values.civo.refreshInterval | quote }}
+            {{- with .Values.civo.collectors }}
+            - name: COLLECTORS
+              value: {{ join "," . | quote }}
+            {{- end }}
           ports:
             - name: metrics
               containerPort: 9877

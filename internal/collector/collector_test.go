@@ -74,8 +74,32 @@ func account() *fakeAPI {
 	}
 }
 
-func newExporter(api API) *Exporter {
-	return New(map[string]API{"FRA1": api}, []string{"FRA1"}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+func newExporter(api API, collectors ...string) *Exporter {
+	e, err := New(map[string]API{"FRA1": api}, []string{"FRA1"}, collectors, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		panic(err)
+	}
+	return e
+}
+
+func TestCollectorSelection(t *testing.T) {
+	e := newExporter(account(), "dns", "quota")
+	e.Refresh()
+	if n := testutil.CollectAndCount(e, "civo_volume_size_bytes"); n != 0 {
+		t.Fatalf("volumes collected although not selected: %d", n)
+	}
+	if n := testutil.CollectAndCount(e, "civo_exporter_collect_success"); n != 2 {
+		t.Fatalf("collect_success series = %d, want 2", n)
+	}
+	if !e.Ready() {
+		t.Fatal("not ready after reading the selected collectors")
+	}
+}
+
+func TestUnknownCollector(t *testing.T) {
+	if _, err := New(map[string]API{"FRA1": account()}, []string{"FRA1"}, []string{"volume"}, slog.Default()); err == nil {
+		t.Fatal("unknown collector accepted")
+	}
 }
 
 func TestMetrics(t *testing.T) {

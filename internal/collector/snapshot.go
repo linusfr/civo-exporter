@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sync"
 	"time"
 
@@ -34,8 +35,20 @@ type Exporter struct {
 	results map[string]result
 }
 
+// Collectors names every collector, in the order they run.
+var Collectors = []string{"objectstores", "volumes", "kubernetes", "loadbalancers", "dns", "quota"}
+
 // New builds an exporter over one client per region; account-wide resources (DNS, quota) are read from the first.
-func New(clients map[string]API, regions []string, logger *slog.Logger) *Exporter {
+// It runs the named collectors, or all of them when none are named: a token whose Civo role cannot read some
+// resources would otherwise fail those collectors on every refresh.
+func New(clients map[string]API, regions, collectors []string, logger *slog.Logger) (*Exporter, error) {
+	enabled := map[string]bool{}
+	for _, name := range collectors {
+		if !slices.Contains(Collectors, name) {
+			return nil, fmt.Errorf("unknown collector %q, want one of %v", name, Collectors)
+		}
+		enabled[name] = true
+	}
 	e := &Exporter{logger: logger, results: map[string]result{}}
 	for i, region := range regions {
 		c := clients[region]
@@ -52,7 +65,10 @@ func New(clients map[string]API, regions []string, logger *slog.Logger) *Exporte
 			)
 		}
 	}
-	return e
+	if len(enabled) > 0 {
+		e.sources = slices.DeleteFunc(e.sources, func(s source) bool { return !enabled[s.name] })
+	}
+	return e, nil
 }
 
 func key(s source) string { return s.name + "/" + s.region }
