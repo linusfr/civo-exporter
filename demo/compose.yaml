@@ -1,0 +1,36 @@
+# A made-up Civo account behind the exporter, Prometheus and Grafana with the chart's dashboard, for trying the
+# exporter without a Civo account and for the README screenshots: `just demo`, then http://localhost:3000.
+services:
+  fakecivo:
+    image: golang:1.27.5-alpine
+    working_dir: /src
+    command: go run ./demo/fakecivo
+    volumes: [..:/src:ro, gocache:/root/.cache, gomod:/go/pkg/mod]
+  exporter:
+    build: ..
+    environment:
+      CIVO_TOKEN: demo
+      CIVO_API_URL: http://fakecivo:8080
+      REFRESH_INTERVAL: 30s
+      COLLECTORS: objectstores,volumes,kubernetes,loadbalancers,dns,quota,charges
+      CHARGE_PRICES_FILE: /demo/prices.json
+      CHARGE_TAX_RATE: "0.19"
+    volumes: [./prices.json:/demo/prices.json:ro]
+    depends_on: [fakecivo]
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes: [./prometheus.yml:/etc/prometheus/prometheus.yml:ro]
+  grafana:
+    image: grafana/grafana:12.1.1
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/civo.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../chart/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["3000:3000"]
+volumes:
+  gocache:
+  gomod:

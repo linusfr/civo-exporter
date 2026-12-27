@@ -51,3 +51,25 @@ image-test:
     docker build -t {{image_name}}:test .
     docker run --rm {{image_name}}:test --version
     if docker run --rm {{image_name}}:test 2>/dev/null; then echo "started without CIVO_TOKEN"; exit 1; fi
+
+# Run the exporter against a made-up Civo account, with Prometheus and the dashboard at http://localhost:3000
+demo:
+    docker compose -f demo/compose.yaml up -d --build
+
+# Stop the demo
+demo-down:
+    docker compose -f demo/compose.yaml down -v
+
+# Screenshot the demo dashboard into docs/; start the demo and give it ten minutes of data first
+screenshots:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    chrome="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
+    profile=$(mktemp -d)
+    trap 'rm -rf "$profile"' EXIT
+    url="http://localhost:3000/d/civo-exporter/civo?orgId=1&kiosk&from=now-10m&to=now"
+    shot() { "$chrome" --headless=new --disable-gpu --hide-scrollbars --user-data-dir="$profile" \
+        --window-size="1600,$1" --virtual-time-budget=20000 --screenshot="docs/$2" "$url" 2>/dev/null; }
+    mkdir -p docs
+    shot 2350 dashboard.png
+    shot 710 dashboard-costs.png
