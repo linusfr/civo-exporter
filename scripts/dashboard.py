@@ -59,6 +59,12 @@ panels = [
           **table('label_replace(civo_objectstore_objects == 0, "kind", "object store", "", "")'
                   ' or label_replace(civo_loadbalancer_backends == 0, "kind", "load balancer", "", "")',
                   {"Value": "objects / backends"}, hide=("id",))),
+    panel(11, "Cost: this month vs. the same days last month (needs charges.enabled and prices)", "bargauge", 0, 44, 12, 8,
+          [{"expr": 'sum by (period) (civo_charge_cost{period=~"current|previous_to_date"})', "legendFormat": "{{period}}"},
+           {"expr": 'sum(civo_charge_cost{period="previous"})', "legendFormat": "last month in full"}],
+          options={"orientation": "horizontal", "displayMode": "basic"}),
+    panel(12, "Cost by charge code, this month", "table", 12, 44, 12, 8,
+          **table('sort_desc(civo_charge_cost{period="current"})', {"Value": "cost"}, hide=("period",))),
     panel(5, "Kubernetes clusters", "table", 0, 17, 24, 6,
           **table("civo_kubernetes_cluster_info * on (region, name) group_left (to) civo_kubernetes_cluster_upgrade_available",
                   {"Value": "upgrade available", "to": "upgrade to"})),

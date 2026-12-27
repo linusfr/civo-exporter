@@ -1,0 +1,74 @@
+package collector
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/civo/civogo"
+	"github.com/prometheus/client_golang/prometheus/testutil"
+)
+
+func TestPeriods(t *testing.T) {
+	now := time.Date(2026, 3, 31, 12, 0, 0, 0, time.UTC)
+	p := periods(now)
+	feb := time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)
+	mar := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
+	if p["current"] != [2]time.Time{mar, now} {
+		t.Errorf("current = %v", p["current"])
+	}
+	if p["previous"] != [2]time.Time{feb, mar} {
+		t.Errorf("previous = %v", p["previous"])
+	}
+	// 30.5 days into March is past the end of February: the comparison stops at the end of the month.
+	if p["previous_to_date"] != [2]time.Time{feb, mar} {
+		t.Errorf("previous_to_date = %v", p["previous_to_date"])
+	}
+
+	mid := periods(time.Date(2026, 3, 10, 6, 0, 0, 0, time.UTC))["previous_to_date"]
+	if want := time.Date(2026, 2, 10, 6, 0, 0, 0, time.UTC); mid[1] != want {
+		t.Errorf("previous_to_date end = %v, want %v", mid[1], want)
+	}
+}
+
+func TestChargeCost(t *testing.T) {
+	now := time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
+	api := account()
+	api.charges = map[time.Time][]civogo.Charge{
+		periods(now)["current"][0]: {
+			{Code: "instance-g4s.kube.medium", NumHours: 100},
+			{Code: "instance-g4s.kube.medium", NumHours: 50},
+			{Code: "volume", NumHours: 10, SizeGigabytes: 20},
+			{Code: "loadbalancer", NumHours: 5},
+		},
+	}
+	metrics, err := chargeMetrics(api, Prices{"instance-g4s.kube.medium": 0.1, "volume": 0.001}, "USD", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := constMetrics(metrics)
+	want := `
+# HELP civo_charge_cost Estimated cost of this code in the period, from the configured price table.
+# TYPE civo_charge_cost gauge
+civo_charge_cost{code="instance-g4s.kube.medium",currency="USD",period="current"} 15
+civo_charge_cost{code="volume",currency="USD",period="current"} 0.2
+# HELP civo_charge_unpriced 1 for a charge code the price table has no price for; its cost is missing from civo_charge_cost.
+# TYPE civo_charge_unpriced gauge
+civo_charge_unpriced{code="loadbalancer"} 1
+# HELP civo_charge_gigabyte_hours Gigabyte-hours Civo charges for sized resources (volumes) of this code in the period.
+# TYPE civo_charge_gigabyte_hours gauge
+civo_charge_gigabyte_hours{code="volume",period="current"} 200
+`
+	if err := testutil.CollectAndCompare(e, strings.NewReader(want),
+		"civo_charge_cost", "civo_charge_unpriced", "civo_charge_gigabyte_hours"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestChargesNotDefault(t *testing.T) {
+	e := newExporter(account())
+	e.Refresh()
+	if n := testutil.CollectAndCount(e, "civo_charge_hours"); n != 0 {
+		t.Fatalf("charges collected without being named: %d series", n)
+	}
+}

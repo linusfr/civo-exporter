@@ -34,6 +34,7 @@ run *args: build
 chart-test:
     helm lint chart --set token=lint
     helm template t chart --set token=x --set serviceMonitor.enabled=true --set prometheusRule.enabled=true --set dashboard.enabled=true > /dev/null
+    helm template t chart --set token=x --set prometheusRule.enabled=true --set charges.enabled=true --set charges.prices.volume=0.001 > /dev/null
 
 # Regenerate the Grafana dashboard from scripts/dashboard.py
 dashboard:

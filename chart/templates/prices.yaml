@@ -1,0 +1,10 @@
+{{- if .Values.charges.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "civo-exporter.fullname" . }}-prices
+  labels:
+    {{- include "civo-exporter.labels" . | nindent 4 }}
+data:
+  prices.json: {{ .Values.charges.prices | toJson | quote }}
+{{- end }}
