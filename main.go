@@ -35,6 +35,8 @@ func run() error {
 	listen := flag.String("listen", envOr("LISTEN_ADDRESS", ":9877"), "address to serve metrics on (LISTEN_ADDRESS)")
 	regions := flag.String("regions", envOr("CIVO_REGIONS", "FRA1"), "comma-separated Civo regions (CIVO_REGIONS)")
 	interval := flag.Duration("interval", durationEnv("REFRESH_INTERVAL", 5*time.Minute), "how often to read the Civo API (REFRESH_INTERVAL)")
+	collectorList := flag.String("collectors", os.Getenv("COLLECTORS"),
+		"comma-separated collectors to run, all when empty: "+strings.Join(collector.Collectors, ", ")+" (COLLECTORS)")
 	apiURL := flag.String("api-url", envOr("CIVO_API_URL", "https://api.civo.com"), "Civo API URL (CIVO_API_URL)")
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
@@ -63,7 +65,10 @@ func run() error {
 		clients[region] = c
 	}
 
-	exporter := collector.New(clients, regionList, logger)
+	exporter, err := collector.New(clients, regionList, splitNames(*collectorList), logger)
+	if err != nil {
+		return err
+	}
 	registry := prometheus.NewRegistry()
 	registry.MustRegister(exporter, collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
 
@@ -83,7 +88,7 @@ func run() error {
 	})
 	server := &http.Server{Addr: *listen, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 
-	logger.Info("serving", "listen", *listen, "regions", regionList, "interval", interval.String(), "version", version)
+	logger.Info("serving", "listen", *listen, "regions", regionList, "collectors", *collectorList, "interval", interval.String(), "version", version)
 	errs := make(chan error, 1)
 	go func() { errs <- server.ListenAndServe() }()
 	select {
@@ -108,6 +113,16 @@ func durationEnv(name string, fallback time.Duration) time.Duration {
 		return d
 	}
 	return fallback
+}
+
+func splitNames(s string) []string {
+	var out []string
+	for _, part := range strings.Split(s, ",") {
+		if part = strings.TrimSpace(part); part != "" {
+			out = append(out, strings.ToLower(part))
+		}
+	}
+	return out
 }
 
 func splitList(s string) []string {

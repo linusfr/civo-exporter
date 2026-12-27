@@ -25,7 +25,8 @@ helm install civo-exporter oci://ghcr.io/linusfr/charts/civo-exporter \
   --set dashboard.enabled=true
 ```
 
-`existingSecret` holds the API key under `CIVO_TOKEN`. Civo has no read-only keys; the exporter only reads. Thresholds,
+`existingSecret` holds the API key under `CIVO_TOKEN`. The exporter only reads; give it a key whose Civo role can read
+the resources it collects, and limit `civo.collectors` to those if the role cannot read everything. Thresholds,
 regions and labels for the Prometheus Operator and Grafana's sidecar are in [`chart/values.yaml`](chart/values.yaml).
 
 ## Develop
