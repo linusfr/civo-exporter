@@ -256,8 +256,8 @@
     },
     {
       "id": 11,
-      "title": "Cost: this month vs. the same days last month (needs charges.enabled and prices)",
-      "type": "bargauge",
+      "title": "Cost: this month vs. the same days last month, net and gross (needs charges.enabled and prices)",
+      "type": "table",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -275,8 +275,9 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "sum by (period) (civo_charge_cost{period=~\"current|previous_to_date\"})",
-          "legendFormat": "{{period}}"
+          "expr": "sort_desc(sum by (period) (civo_charge_cost))",
+          "format": "table",
+          "instant": true
         },
         {
           "datasource": {
@@ -284,18 +285,40 @@
             "uid": "${datasource}"
           },
           "refId": "B",
-          "expr": "sum(civo_charge_cost{period=\"previous\"})",
-          "legendFormat": "last month in full"
+          "expr": "sum by (period) (civo_charge_cost) * scalar(1 + (max(civo_charge_tax_rate) or vector(0)))",
+          "format": "table",
+          "instant": true
         }
       ],
-      "options": {
-        "orientation": "horizontal",
-        "displayMode": "basic"
-      }
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "net",
+              "Value #B": "gross"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "description": "current: this month so far. previous_to_date: the same days of last month. previous: last month in full. Gross adds civo_charge_tax_rate (charges.taxRate)."
     },
     {
       "id": 12,
-      "title": "Cost by charge code, this month",
+      "title": "Cost by charge code, this month, net and gross",
       "type": "table",
       "datasource": {
         "type": "prometheus",
@@ -314,37 +337,49 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "sort_desc(civo_charge_cost{period=\"current\"})",
+          "expr": "sort_desc(sum by (code) (civo_charge_cost{period=\"current\"}))",
+          "format": "table",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "refId": "B",
+          "expr": "sum by (code) (civo_charge_cost{period=\"current\"}) * scalar(1 + (max(civo_charge_tax_rate) or vector(0)))",
           "format": "table",
           "instant": true
         }
       ],
       "transformations": [
         {
+          "id": "merge",
+          "options": {}
+        },
+        {
           "id": "organize",
           "options": {
             "excludeByName": {
-              "Time": true,
-              "__name__": true,
-              "job": true,
-              "instance": true,
-              "namespace": true,
-              "pod": true,
-              "service": true,
-              "endpoint": true,
-              "container": true,
-              "period": true
+              "Time": true
             },
             "renameByName": {
-              "Value": "cost"
+              "Value #A": "net",
+              "Value #B": "gross"
             }
           }
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2
+        },
+        "overrides": []
+      }
     },
     {
       "id": 13,
-      "title": "Cost per month, by charge code",
+      "title": "Cost per month by charge code, net",
       "type": "barchart",
       "datasource": {
         "type": "prometheus",

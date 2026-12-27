@@ -50,6 +50,8 @@ spec:
             {{- if .Values.charges.enabled }}
             - name: CHARGE_CURRENCY
               value: {{ .Values.charges.currency | quote }}
+            - name: CHARGE_TAX_RATE
+              value: {{ .Values.charges.taxRate | quote }}
             - name: CHARGE_PRICES_FILE
               value: /etc/civo-exporter/prices.json
             {{- end }}

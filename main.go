@@ -43,6 +43,8 @@ func run() error {
 	pricesFile := flag.String("prices", os.Getenv("CHARGE_PRICES_FILE"),
 		"JSON file mapping Civo charge codes to a price per hour, or per GB-hour for sized charges (CHARGE_PRICES_FILE)")
 	currency := flag.String("currency", envOr("CHARGE_CURRENCY", "USD"), "currency of the price table (CHARGE_CURRENCY)")
+	taxRate := flag.Float64("tax-rate", envFloat("CHARGE_TAX_RATE"),
+		"tax on top of the net costs, exported for gross figures, e.g. 0.19 for 19 % VAT (CHARGE_TAX_RATE)")
 	apiURL := flag.String("api-url", envOr("CIVO_API_URL", "https://api.civo.com"), "Civo API URL (CIVO_API_URL)")
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
@@ -82,7 +84,7 @@ func run() error {
 		}
 	}
 	exporter, err := collector.New(clients, collector.Config{
-		Regions: regionList, Collectors: splitNames(*collectorList), Prices: prices, Currency: *currency,
+		Regions: regionList, Collectors: splitNames(*collectorList), Prices: prices, Currency: *currency, TaxRate: *taxRate,
 	}, logger)
 	if err != nil {
 		return err
@@ -117,6 +119,21 @@ func run() error {
 		defer cancel()
 		return server.Shutdown(shutdown)
 	}
+}
+
+// envFloat reads a number from the environment; a value that does not parse ends the program, since a silently
+// ignored tax rate would make every cost wrong.
+func envFloat(name string) float64 {
+	v := os.Getenv(name)
+	if v == "" {
+		return 0
+	}
+	f, err := strconv.ParseFloat(v, 64)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "%s=%q is not a number\n", name, v)
+		os.Exit(2)
+	}
+	return f
 }
 
 func envOr(name, fallback string) string {
