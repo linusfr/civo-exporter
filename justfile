@@ -72,7 +72,6 @@ screenshots:
         --window-size="1600,$1" --virtual-time-budget=20000 --screenshot="docs/$2" "$url" 2>/dev/null; }
     mkdir -p docs
     shot 2350 dashboard.png
-    shot 710 dashboard-costs.png
 
 # Refresh internal/collector/prices.json from civo.com/pricing
 prices:

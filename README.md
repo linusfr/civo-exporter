@@ -80,8 +80,6 @@ the last 12 calendar months at today's prices; closed months are read once per e
 Costs are net. Civo adds VAT on the invoice by the billing address; set `charges.taxRate` (for example `0.19`) and the
 dashboard shows each cost net and gross.
 
-![Cost panels of the dashboard with a made-up account](docs/dashboard-costs.png)
-
 ## Develop
 
 ```sh
