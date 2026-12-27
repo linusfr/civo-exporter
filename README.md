@@ -25,9 +25,21 @@ helm install civo-exporter oci://ghcr.io/linusfr/charts/civo-exporter \
   --set dashboard.enabled=true
 ```
 
-`existingSecret` holds the API key under `CIVO_TOKEN`. The exporter only reads; give it a key whose Civo role can read
-the resources it collects, and limit `civo.collectors` to those if the role cannot read everything. Thresholds,
-regions and labels for the Prometheus Operator and Grafana's sidecar are in [`chart/values.yaml`](chart/values.yaml).
+`existingSecret` holds the API key under `CIVO_TOKEN`. Thresholds, regions and labels for the Prometheus Operator and
+Grafana's sidecar are in [`chart/values.yaml`](chart/values.yaml).
+
+### A read-only API key
+
+A Civo API key belongs to a user and a team, and can do what that team's role allows. To give the exporter a key
+that only reads:
+
+1. Under *Teams → Manage roles*, create a role with the viewer permissions *Kubernetes Viewer*, *Loadbalancer
+   Viewer*, *objectstore Viewer*, *DNS Viewer* and *Volume Viewer*. Quota needs no permission.
+2. Create a team with that role and add the user the exporter runs as, usually a machine user.
+3. Logged in as that user, copy the key listed under the team's name in *Profile → Security*.
+
+If the role leaves out some of these permissions, set `civo.collectors` to the collectors it allows; the others
+would fail on every refresh.
 
 ## Develop
 
