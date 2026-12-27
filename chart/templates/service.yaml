@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "civo-exporter.fullname" . }}
+  labels:
+    {{- include "civo-exporter.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "civo-exporter.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: metrics
+      port: 9877
+      targetPort: metrics

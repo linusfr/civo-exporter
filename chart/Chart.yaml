@@ -1,0 +1,10 @@
+apiVersion: v2
+name: civo-exporter
+description: Prometheus metrics, alerts and a Grafana dashboard for a Civo account
+type: application
+# Both are set from the release tag when the chart is packaged.
+version: 0.0.0
+appVersion: "0.0.0"
+home: https://github.com/linusfr/civo-exporter
+sources:
+  - https://github.com/linusfr/civo-exporter

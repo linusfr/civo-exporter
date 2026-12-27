@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "civo-exporter.fullname" . }}
+  labels:
+    {{- include "civo-exporter.labels" . | nindent 4 }}
+spec:
+  # One reader per account: more replicas would only multiply API calls.
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "civo-exporter.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "civo-exporter.selectorLabels" . | nindent 8 }}
+      {{- if not .Values.existingSecret }}
+      annotations:
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+      {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: exporter
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: CIVO_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "civo-exporter.secretName" . }}
+                  key: {{ .Values.existingSecretKey }}
+            - name: CIVO_REGIONS
+              value: {{ join "," .Values.civo.regions | quote }}
+            - name: REFRESH_INTERVAL
+              value: {{ .Values.civo.refreshInterval | quote }}
+          ports:
+            - name: metrics
+              containerPort: 9877
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: metrics
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

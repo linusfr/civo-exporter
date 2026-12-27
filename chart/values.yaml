@@ -1,0 +1,59 @@
+image:
+  repository: ghcr.io/linusfr/civo-exporter
+  # Defaults to the chart's appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+civo:
+  # Regions whose object stores, volumes and Kubernetes clusters to read. DNS and quota are account-wide.
+  regions: [FRA1]
+  # How often the exporter reads the Civo API; scrapes in between serve the last read.
+  refreshInterval: 5m
+
+# The Civo API key. Civo has no read-only keys; the exporter only reads.
+# Either name an existing Secret, or set token and the chart creates one.
+existingSecret: ""
+existingSecretKey: CIVO_TOKEN
+token: ""
+
+serviceMonitor:
+  enabled: false
+  interval: 1m
+  # Extra labels, e.g. the release label your Prometheus selects ServiceMonitors by.
+  labels: {}
+
+prometheusRule:
+  enabled: false
+  labels: {}
+  objectStore:
+    # Fraction of the quota.
+    warning: 0.8
+    critical: 0.9
+  # An object store without objects for this long is reported as unused.
+  emptyObjectStoreFor: 7d
+  # A load balancer without backends for this long is reported as unused.
+  loadBalancerWithoutBackendsFor: 1d
+  # An unattached volume older than this is reported as unused.
+  unattachedVolumeAge: 7d
+  # An upgrade Civo has offered for longer than this makes the cluster outdated.
+  upgradeAvailableFor: 30d
+  # Fraction of an account quota.
+  quota: 0.9
+
+dashboard:
+  enabled: false
+  # The label Grafana's dashboard sidecar watches.
+  labels:
+    grafana_dashboard: "1"
+  annotations: {}
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 64Mi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

@@ -1,0 +1,10 @@
+# `just build`
+dist/
+
+# AI context files
+CLAUDE.md
+AGENTS.md
+.ai-session-state.md
+
+# OS
+.DS_Store

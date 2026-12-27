@@ -1,0 +1,131 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # ── Gate 1: hooks, tests, chart, dashboard, and the next version number ────
+  # The version is computed with --dry so nothing is tagged yet. Tagging before
+  # the build is what leaves orphan releases behind when a build breaks.
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.semrel.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install Hermit
+        run: curl -fsSL https://github.com/cashapp/hermit/releases/download/stable/install.sh | /bin/bash
+
+      - name: Hooks, tests, chart, dashboard
+        run: |
+          source bin/activate-hermit
+          just check
+
+      # helm lint only checks that the templates render. kubeconform checks the
+      # result is a manifest the API server would accept, CRDs included.
+      - name: Validate the rendered manifests
+        run: |
+          source bin/activate-hermit
+          curl -sSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz \
+            | tar xz kubeconform
+          helm template t chart \
+            --set token=x \
+            --set serviceMonitor.enabled=true \
+            --set prometheusRule.enabled=true \
+            --set dashboard.enabled=true \
+            | ./kubeconform -strict -summary \
+              -schema-location default \
+              -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' -
+
+      - name: Next version (dry run — tags nothing)
+        id: semrel
+        uses: go-semantic-release/action@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          # Tags are bare: 1.2.3, not v1.2.3. The "v" is hardcoded in the GitHub
+          # provider and strip_v_tag_prefix is the documented way out.
+          custom-arguments: '--provider-opt strip_v_tag_prefix=true'
+          dry: true
+
+  # ── Gate 2: the image starts and refuses to run without a token ───────────
+  image:
+    name: image
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Hermit
+        run: curl -fsSL https://github.com/cashapp/hermit/releases/download/stable/install.sh | /bin/bash
+
+      - name: Build and smoke test the image
+        run: |
+          source bin/activate-hermit
+          just image-test
+
+  # ── Only now is anything tagged, released or published ─────────────────────
+  release:
+    name: release
+    needs: [checks, image]
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.event_name != 'pull_request' &&
+      needs.checks.outputs.version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Tag and create the release
+        uses: go-semantic-release/action@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          # The changelog lives in the GitHub release; main is protected against bot pushes.
+          custom-arguments: '--provider-opt strip_v_tag_prefix=true'
+
+      # Cross-compiled in the Dockerfile, so arm64 needs no emulation.
+      - name: Publish the image
+        env:
+          VERSION: ${{ needs.checks.outputs.version }}
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          image=ghcr.io/${{ github.repository_owner }}/civo-exporter
+          docker buildx create --use
+          docker buildx build . \
+            --platform linux/amd64,linux/arm64 \
+            --build-arg VERSION="$VERSION" \
+            --label org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }} \
+            --label org.opencontainers.image.version="$VERSION" \
+            --label org.opencontainers.image.licenses=MIT \
+            -t "$image:$VERSION" -t "$image:latest" \
+            --push
+
+      - uses: azure/setup-helm@v4
+
+      # Packaged from the tag, not from Chart.yaml: version and appVersion are
+      # both the number just cut, so chart 1.4.0 runs image 1.4.0 without
+      # anyone setting image.tag.
+      - name: Publish the chart
+        env:
+          VERSION: ${{ needs.checks.outputs.version }}
+        run: |
+          helm registry login ghcr.io -u ${{ github.actor }} --password "${{ secrets.GITHUB_TOKEN }}"
+          helm package chart --version "$VERSION" --app-version "$VERSION" -d dist
+          helm push "dist/civo-exporter-$VERSION.tgz" oci://ghcr.io/${{ github.repository_owner }}/charts
