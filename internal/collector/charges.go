@@ -21,6 +21,8 @@ var (
 	chargeMonthCost = prometheus.NewDesc("civo_charge_month_cost",
 		"Estimated cost of this code in a calendar month (YYYY-MM), this month so far included, from the configured price table.",
 		[]string{"month", "code", "currency"}, nil)
+	chargeTaxRate = prometheus.NewDesc("civo_charge_tax_rate",
+		"Tax on top of civo_charge_cost and civo_charge_month_cost, which are net (0.19 for 19 % VAT).", nil, nil)
 	chargeUnpriced = prometheus.NewDesc("civo_charge_unpriced",
 		"1 for a charge code the price table has no price for; its cost is missing from civo_charge_cost.", []string{"code"}, nil)
 )

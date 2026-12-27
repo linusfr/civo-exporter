@@ -1,6 +1,8 @@
 package collector
 
 import (
+	"io"
+	"log/slog"
 	"strings"
 	"testing"
 	"time"
@@ -96,5 +98,22 @@ civo_charge_month_cost{code="loadbalancer",currency="EUR",month="2026-03"} 1
 	}
 	if len(history) != historyMonths-1 {
 		t.Errorf("history holds %d closed months, want %d", len(history), historyMonths-1)
+	}
+}
+
+func TestChargeTaxRate(t *testing.T) {
+	api := account()
+	e, err := New(map[string]API{"FRA1": api}, Config{Regions: []string{"FRA1"}, Collectors: []string{"charges"}, TaxRate: 0.19}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.Refresh()
+	want := `
+# HELP civo_charge_tax_rate Tax on top of civo_charge_cost and civo_charge_month_cost, which are net (0.19 for 19 % VAT).
+# TYPE civo_charge_tax_rate gauge
+civo_charge_tax_rate 0.19
+`
+	if err := testutil.CollectAndCompare(e, strings.NewReader(want), "civo_charge_tax_rate"); err != nil {
+		t.Fatal(err)
 	}
 }

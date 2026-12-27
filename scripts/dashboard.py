@@ -37,6 +37,22 @@ def table(expr, rename, hide=()):
     }
 
 
+def net_gross(by, selector):
+    """A table of net cost and gross cost (net plus civo_charge_tax_rate) per value of the label by."""
+    net = f"sum by ({by}) ({selector})"
+    gross = f"{net} * scalar(1 + (max(civo_charge_tax_rate) or vector(0)))"
+    return {
+        "targets": [{"expr": f"sort_desc({net})", "format": "table", "instant": True},
+                    {"expr": gross, "format": "table", "instant": True}],
+        "transformations": [
+            {"id": "merge", "options": {}},
+            {"id": "organize", "options": {"excludeByName": {"Time": True},
+                                           "renameByName": {"Value #A": "net", "Value #B": "gross"}}},
+        ],
+        "fieldConfig": {"defaults": {"decimals": 2}, "overrides": []},
+    }
+
+
 percent = {"defaults": {"unit": "percentunit", "min": 0, "max": 1, "thresholds": {"mode": "absolute", "steps": [
     {"color": "green", "value": None}, {"color": "orange", "value": 0.8}, {"color": "red", "value": 0.9}]}}, "overrides": []}
 
@@ -59,13 +75,13 @@ panels = [
           **table('label_replace(civo_objectstore_objects == 0, "kind", "object store", "", "")'
                   ' or label_replace(civo_loadbalancer_backends == 0, "kind", "load balancer", "", "")',
                   {"Value": "objects / backends"}, hide=("id",))),
-    panel(11, "Cost: this month vs. the same days last month (needs charges.enabled and prices)", "bargauge", 0, 0, 12, 8,
-          [{"expr": 'sum by (period) (civo_charge_cost{period=~"current|previous_to_date"})', "legendFormat": "{{period}}"},
-           {"expr": 'sum(civo_charge_cost{period="previous"})', "legendFormat": "last month in full"}],
-          options={"orientation": "horizontal", "displayMode": "basic"}),
-    panel(12, "Cost by charge code, this month", "table", 12, 0, 12, 8,
-          **table('sort_desc(civo_charge_cost{period="current"})', {"Value": "cost"}, hide=("period",))),
-    panel(13, "Cost per month, by charge code", "barchart", 0, 8, 24, 9,
+    panel(11, "Cost: this month vs. the same days last month, net and gross (needs charges.enabled and prices)", "table",
+          0, 0, 12, 8, **net_gross("period", 'civo_charge_cost'),
+          description="current: this month so far. previous_to_date: the same days of last month. previous: last month "
+                      "in full. Gross adds civo_charge_tax_rate (charges.taxRate)."),
+    panel(12, "Cost by charge code, this month, net and gross", "table", 12, 0, 12, 8,
+          **net_gross("code", 'civo_charge_cost{period="current"}')),
+    panel(13, "Cost per month by charge code, net", "barchart", 0, 8, 24, 9,
           [{"expr": "sum by (month, code) (civo_charge_month_cost)", "format": "table", "instant": True}],
           transformations=[
               {"id": "groupingToMatrix", "options": {"rowField": "month", "columnField": "code", "valueField": "Value"}},

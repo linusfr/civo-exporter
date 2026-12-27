@@ -51,6 +51,9 @@ type Config struct {
 	// Prices and Currency turn charged usage into civo_charge_cost.
 	Prices   Prices
 	Currency string
+	// TaxRate (0.19 for 19 % VAT) is exported as civo_charge_tax_rate, so dashboards show costs net and gross
+	// while the price table keeps Civo's list prices.
+	TaxRate float64
 }
 
 // New builds an exporter over one client per region; account-wide resources (DNS, quota, charges) are read from the
@@ -83,7 +86,11 @@ func New(clients map[string]API, cfg Config, logger *slog.Logger) (*Exporter, er
 				source{"dns", "", func() ([]prometheus.Metric, error) { return dnsMetrics(c) }},
 				source{"quota", "", func() ([]prometheus.Metric, error) { return quotaMetrics(c) }},
 				source{"charges", "", func() ([]prometheus.Metric, error) {
-					return chargeMetrics(c, cfg.Prices, cfg.Currency, history, time.Now())
+					metrics, err := chargeMetrics(c, cfg.Prices, cfg.Currency, history, time.Now())
+					if err != nil {
+						return nil, err
+					}
+					return append(metrics, gauge(chargeTaxRate, cfg.TaxRate)), nil
 				}},
 			)
 		}
