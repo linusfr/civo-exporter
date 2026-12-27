@@ -135,15 +135,15 @@ spec:
             severity: warning
           annotations:
             summary: "Civo costs this month are {{`{{ $value | humanize }}`}}x those of the same days last month"
-            description: "civo_charge_cost by code shows what grew. Costs come from the chart's price table, so check it is current."
+            description: "civo_charge_cost by code shows what grew. Costs use Civo's list prices and charges.prices."
         - alert: CivoChargeUnpriced
           expr: civo_charge_unpriced == 1
           for: 1d
           labels:
             severity: info
           annotations:
-            summary: "Civo charges {{`{{ $labels.code }}`}}, which the price table has no price for"
-            description: Its cost is missing from civo_charge_cost and CivoCostIncrease. Add it to charges.prices.
+            summary: "Civo charges {{`{{ $labels.code }}`}}, which has no price"
+            description: Its cost is missing from civo_charge_cost and CivoCostIncrease. Add it to charges.prices, or update the exporter if Civo lists it by now.
     {{- end }}
     - name: civo-quota
       rules:

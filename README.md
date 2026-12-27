@@ -70,10 +70,17 @@ would fail on every refresh.
 
 Civo's API reports what it charges in hours (and GB-hours for volumes), never in money. With `charges.enabled` the
 exporter reads those charges for this month, the same days of last month and last month in full, and turns them into
-`civo_charge_cost` with the price table in `charges.prices`. `CivoCostIncrease` fires when this month runs well ahead of
+`civo_charge_cost` with Civo's list prices for the first region in `civo.regions`. The exporter carries them in
+[`prices.json`](internal/collector/prices.json), which a monthly workflow refreshes from
+[civo.com/pricing](https://www.civo.com/pricing) and releases when they change; `charges.prices` overrides single
+codes, for example negotiated prices. `CivoCostIncrease` fires when this month runs well ahead of
 last month; codes Civo charges that the table lacks show up in `civo_charge_unpriced`. `civo_charge_month_cost` covers
-the last 12 calendar months at today's prices; closed months are read once per exporter start. The prices are yours to
-keep current with [Civo's pricing](https://www.civo.com/pricing).
+the last 12 calendar months at today's prices; closed months are read once per exporter start.
+
+Costs are net. Civo adds VAT on the invoice by the billing address; set `charges.taxRate` (for example `0.19`) and the
+dashboard shows each cost net and gross.
+
+![Cost panels of the dashboard with a made-up account](docs/dashboard-costs.png)
 
 ## Develop
 

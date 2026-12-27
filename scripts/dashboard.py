@@ -75,7 +75,7 @@ panels = [
           **table('label_replace(civo_objectstore_objects == 0, "kind", "object store", "", "")'
                   ' or label_replace(civo_loadbalancer_backends == 0, "kind", "load balancer", "", "")',
                   {"Value": "objects / backends"}, hide=("id",))),
-    panel(11, "Cost: this month vs. the same days last month, net and gross (needs charges.enabled and prices)", "table",
+    panel(11, "Cost: this month vs. the same days last month, net and gross (needs charges.enabled)", "table",
           0, 0, 12, 8, **net_gross("period", 'civo_charge_cost'),
           description="current: this month so far. previous_to_date: the same days of last month. previous: last month "
                       "in full. Gross adds civo_charge_tax_rate (charges.taxRate)."),
@@ -89,7 +89,7 @@ panels = [
           ],
           fieldConfig={"defaults": {"decimals": 0}, "overrides": []},
           options={"stacking": "normal", "xField": "month\\code", "legend": {"displayMode": "list", "placement": "right"}},
-          description="Prices come from the chart's price table, applied to every month."),
+          description="Today's prices, Civo's list prices or charges.prices, applied to every month."),
     panel(5, "Kubernetes clusters", "table", 0, 34, 24, 6,
           **table("civo_kubernetes_cluster_info * on (region, name) group_left (to) civo_kubernetes_cluster_upgrade_available",
                   {"Value": "upgrade available", "to": "upgrade to"})),

@@ -8,6 +8,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"os"
 	"os/signal"
@@ -41,7 +42,7 @@ func run() error {
 		"comma-separated collectors to run out of "+strings.Join(collector.Collectors, ", ")+
 			"; when empty, all but charges (COLLECTORS)")
 	pricesFile := flag.String("prices", os.Getenv("CHARGE_PRICES_FILE"),
-		"JSON file mapping Civo charge codes to a price per hour, or per GB-hour for sized charges (CHARGE_PRICES_FILE)")
+		"JSON file mapping Civo charge codes to a price per hour, or per GB-hour for sized charges, over Civo's list prices (CHARGE_PRICES_FILE)")
 	currency := flag.String("currency", envOr("CHARGE_CURRENCY", "USD"), "currency of the price table (CHARGE_CURRENCY)")
 	taxRate := flag.Float64("tax-rate", envFloat("CHARGE_TAX_RATE"),
 		"tax on top of the net costs, exported for gross figures, e.g. 0.19 for 19 % VAT (CHARGE_TAX_RATE)")
@@ -73,15 +74,18 @@ func run() error {
 		clients[region] = c
 	}
 
-	var prices collector.Prices
+	// Civo's list prices for the first region, with the prices file's entries on top.
+	prices := collector.ListPrices(regionList[0])
 	if *pricesFile != "" {
 		raw, err := os.ReadFile(*pricesFile)
 		if err != nil {
 			return fmt.Errorf("read prices: %w", err)
 		}
-		if prices, err = parsePrices(raw); err != nil {
+		overrides, err := parsePrices(raw)
+		if err != nil {
 			return fmt.Errorf("parse prices %s: %w", *pricesFile, err)
 		}
+		maps.Copy(prices, overrides)
 	}
 	exporter, err := collector.New(clients, collector.Config{
 		Regions: regionList, Collectors: splitNames(*collectorList), Prices: prices, Currency: *currency, TaxRate: *taxRate,
