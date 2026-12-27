@@ -185,7 +185,7 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "sum(civo_volume_size_bytes * on (region, id) (civo_volume_attached == 0))",
+          "expr": "sum(civo_volume_size_bytes and on (region, id) (civo_volume_attached == 0))",
           "legendFormat": "unattached"
         },
         {
@@ -194,7 +194,7 @@
             "uid": "${datasource}"
           },
           "refId": "B",
-          "expr": "sum(civo_volume_size_bytes * on (region, id) (civo_volume_attached == 1))",
+          "expr": "sum(civo_volume_size_bytes and on (region, id) (civo_volume_attached == 1))",
           "legendFormat": "attached"
         }
       ],

@@ -41,7 +41,7 @@ prometheusRule:
   enabled: false
   labels: {}
   objectStore:
-    # Fraction of the quota.
+    # Fraction of the maximum size.
     warning: 0.8
     critical: 0.9
   # An object store without objects for this long is reported as unused.
