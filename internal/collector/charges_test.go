@@ -42,7 +42,7 @@ func TestChargeCost(t *testing.T) {
 			{Code: "loadbalancer", NumHours: 5},
 		},
 	}
-	metrics, err := chargeMetrics(api, Prices{"instance-g4s.kube.medium": 0.1, "volume": 0.001}, "USD", now)
+	metrics, err := chargeMetrics(api, Prices{"instance-g4s.kube.medium": 0.1, "volume": 0.001}, "USD", chargeHistory{}, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,5 +70,31 @@ func TestChargesNotDefault(t *testing.T) {
 	e.Refresh()
 	if n := testutil.CollectAndCount(e, "civo_charge_hours"); n != 0 {
 		t.Fatalf("charges collected without being named: %d series", n)
+	}
+}
+
+func TestChargeMonthCost(t *testing.T) {
+	now := time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
+	api := account()
+	api.charges = map[time.Time][]civogo.Charge{
+		time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC):  {{Code: "loadbalancer", NumHours: 100}},
+		time.Date(2025, 12, 1, 0, 0, 0, 0, time.UTC): {{Code: "loadbalancer", NumHours: 700}, {Code: "volume", NumHours: 10}},
+	}
+	history := chargeHistory{}
+	metrics, err := chargeMetrics(api, Prices{"loadbalancer": 0.01}, "EUR", history, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `
+# HELP civo_charge_month_cost Estimated cost of this code in a calendar month (YYYY-MM), this month so far included, from the configured price table.
+# TYPE civo_charge_month_cost gauge
+civo_charge_month_cost{code="loadbalancer",currency="EUR",month="2025-12"} 7
+civo_charge_month_cost{code="loadbalancer",currency="EUR",month="2026-03"} 1
+`
+	if err := testutil.CollectAndCompare(constMetrics(metrics), strings.NewReader(want), "civo_charge_month_cost"); err != nil {
+		t.Fatal(err)
+	}
+	if len(history) != historyMonths-1 {
+		t.Errorf("history holds %d closed months, want %d", len(history), historyMonths-1)
 	}
 }
