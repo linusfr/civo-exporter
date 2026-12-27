@@ -73,3 +73,7 @@ screenshots:
     mkdir -p docs
     shot 2350 dashboard.png
     shot 710 dashboard-costs.png
+
+# Refresh internal/collector/prices.json from civo.com/pricing
+prices:
+    python3 scripts/prices.py

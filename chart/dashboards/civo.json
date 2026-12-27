@@ -256,7 +256,7 @@
     },
     {
       "id": 11,
-      "title": "Cost: this month vs. the same days last month, net and gross (needs charges.enabled and prices)",
+      "title": "Cost: this month vs. the same days last month, net and gross (needs charges.enabled)",
       "type": "table",
       "datasource": {
         "type": "prometheus",
@@ -437,7 +437,7 @@
           "placement": "right"
         }
       },
-      "description": "Prices come from the chart's price table, applied to every month."
+      "description": "Today's prices, Civo's list prices or charges.prices, applied to every month."
     },
     {
       "id": 5,

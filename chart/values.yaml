@@ -19,8 +19,9 @@ charges:
   currency: USD
   # Tax on top of the net costs, e.g. 0.19 for 19 % VAT. The dashboard shows costs net and gross with it.
   taxRate: 0
-  # Price per hour by Civo charge code, or per GB-hour for charges Civo reports with a size (volumes). Civo's API
-  # reports usage only; codes without a price show up in civo_charge_unpriced. Example:
+  # Civo's list prices for the first region in civo.regions are built in (scripts/prices.py, refreshed monthly).
+  # Entries here override them: price per hour by Civo charge code, or per GB-hour for charges Civo reports with a
+  # size (volumes, object stores). Codes without any price show up in civo_charge_unpriced. Example:
   #   instance-g4s.kube.medium: 0.0417
   #   volume: 0.000137
   prices: {}

@@ -13,9 +13,7 @@ services:
       CIVO_API_URL: http://fakecivo:8080
       REFRESH_INTERVAL: 30s
       COLLECTORS: objectstores,volumes,kubernetes,loadbalancers,dns,quota,charges
-      CHARGE_PRICES_FILE: /demo/prices.json
       CHARGE_TAX_RATE: "0.19"
-    volumes: [./prices.json:/demo/prices.json:ro]
     depends_on: [fakecivo]
   prometheus:
     image: prom/prometheus:v3.5.0
