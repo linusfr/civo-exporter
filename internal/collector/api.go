@@ -1,7 +1,11 @@
 // Package collector turns the Civo API's view of an account into Prometheus metrics.
 package collector
 
-import "github.com/civo/civogo"
+import (
+	"time"
+
+	"github.com/civo/civogo"
+)
 
 // API is the part of civogo.Client the collectors read. Every call is a read.
 type API interface {
@@ -13,6 +17,7 @@ type API interface {
 	ListDNSDomains() ([]civogo.DNSDomain, error)
 	ListDNSRecords(domainID string) ([]civogo.DNSRecord, error)
 	GetQuota() (*civogo.Quota, error)
+	ListCharges(from, to time.Time) ([]civogo.Charge, error)
 }
 
 var _ API = (*civogo.Client)(nil)

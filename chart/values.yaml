@@ -9,9 +9,19 @@ civo:
   regions: [FRA1]
   # How often the exporter reads the Civo API; scrapes in between serve the last read.
   refreshInterval: 5m
-  # Collectors to run; empty runs all: objectstores, volumes, kubernetes, loadbalancers, dns, quota.
+  # Collectors to run; empty runs all of objectstores, volumes, kubernetes, loadbalancers, dns and quota.
   # Name only those the token's Civo role may read, or the others fail on every refresh.
   collectors: []
+
+# Month-to-month usage and cost from Civo's charges. Needs billing access in the token's Civo role (see the README).
+charges:
+  enabled: false
+  currency: USD
+  # Price per hour by Civo charge code, or per GB-hour for charges Civo reports with a size (volumes). Civo's API
+  # reports usage only; codes without a price show up in civo_charge_unpriced. Example:
+  #   instance-g4s.kube.medium: 0.0417
+  #   volume: 0.000137
+  prices: {}
 
 # The Civo API key. The exporter only reads; a key of a user whose Civo role only reads is enough.
 # Either name an existing Secret, or set token and the chart creates one.
@@ -42,6 +52,11 @@ prometheusRule:
   upgradeAvailableFor: 30d
   # Fraction of an account quota.
   quota: 0.9
+  # This month's estimated cost so far against the same stretch of last month. Fires above the ratio once the
+  # increase is at least minimum (in charges.currency) and the month is a few days old.
+  costIncrease:
+    ratio: 1.25
+    minimum: 10
 
 dashboard:
   enabled: false

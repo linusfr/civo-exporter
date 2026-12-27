@@ -9,6 +9,7 @@ dashboard. It answers what Civo's dashboard does not warn about:
 - Kubernetes clusters that are not ready, have nodes that are not active, or run a version Civo has offered an
   upgrade from for weeks;
 - account quotas close to their limit;
+- costs that grow from one month to the next, with a price table you provide;
 - DNS domains and their records by type.
 
 The exporter reads the Civo API every 5 minutes (`REFRESH_INTERVAL`) and serves the last read on every scrape. A failed
@@ -40,6 +41,14 @@ that only reads:
 
 If the role leaves out some of these permissions, set `civo.collectors` to the collectors it allows; the others
 would fail on every refresh.
+
+### Costs
+
+Civo's API reports what it charges in hours (and GB-hours for volumes), never in money. With `charges.enabled` the
+exporter reads those charges for this month, the same days of last month and last month in full, and turns them into
+`civo_charge_cost` with the price table in `charges.prices`. `CivoCostIncrease` fires when this month runs well ahead of
+last month; codes Civo charges that the table lacks show up in `civo_charge_unpriced`. The prices are yours to keep
+current with [Civo's pricing](https://www.civo.com/pricing).
 
 ## Develop
 

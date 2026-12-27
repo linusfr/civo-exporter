@@ -14,10 +14,11 @@ spec:
     metadata:
       labels:
         {{- include "civo-exporter.selectorLabels" . | nindent 8 }}
-      {{- if not .Values.existingSecret }}
       annotations:
+        checksum/prices: {{ .Values.charges.prices | toJson | sha256sum }}
+        {{- if not .Values.existingSecret }}
         checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
-      {{- end }}
+        {{- end }}
     spec:
       automountServiceAccountToken: false
       securityContext:
@@ -38,9 +39,19 @@ spec:
               value: {{ join "," .Values.civo.regions | quote }}
             - name: REFRESH_INTERVAL
               value: {{ .Values.civo.refreshInterval | quote }}
-            {{- with .Values.civo.collectors }}
+            {{- $collectors := .Values.civo.collectors }}
+            {{- if .Values.charges.enabled }}
+            {{- $collectors = append (default (list "objectstores" "volumes" "kubernetes" "loadbalancers" "dns" "quota") $collectors) "charges" }}
+            {{- end }}
+            {{- with $collectors }}
             - name: COLLECTORS
               value: {{ join "," . | quote }}
+            {{- end }}
+            {{- if .Values.charges.enabled }}
+            - name: CHARGE_CURRENCY
+              value: {{ .Values.charges.currency | quote }}
+            - name: CHARGE_PRICES_FILE
+              value: /etc/civo-exporter/prices.json
             {{- end }}
           ports:
             - name: metrics
@@ -60,6 +71,18 @@ spec:
               drop: [ALL]
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+          {{- if .Values.charges.enabled }}
+          volumeMounts:
+            - name: prices
+              mountPath: /etc/civo-exporter
+              readOnly: true
+          {{- end }}
+      {{- if .Values.charges.enabled }}
+      volumes:
+        - name: prices
+          configMap:
+            name: {{ include "civo-exporter.fullname" . }}-prices
+      {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

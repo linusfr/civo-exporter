@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -36,7 +38,11 @@ func run() error {
 	regions := flag.String("regions", envOr("CIVO_REGIONS", "FRA1"), "comma-separated Civo regions (CIVO_REGIONS)")
 	interval := flag.Duration("interval", durationEnv("REFRESH_INTERVAL", 5*time.Minute), "how often to read the Civo API (REFRESH_INTERVAL)")
 	collectorList := flag.String("collectors", os.Getenv("COLLECTORS"),
-		"comma-separated collectors to run, all when empty: "+strings.Join(collector.Collectors, ", ")+" (COLLECTORS)")
+		"comma-separated collectors to run out of "+strings.Join(collector.Collectors, ", ")+
+			"; when empty, all but charges (COLLECTORS)")
+	pricesFile := flag.String("prices", os.Getenv("CHARGE_PRICES_FILE"),
+		"JSON file mapping Civo charge codes to a price per hour, or per GB-hour for sized charges (CHARGE_PRICES_FILE)")
+	currency := flag.String("currency", envOr("CHARGE_CURRENCY", "USD"), "currency of the price table (CHARGE_CURRENCY)")
 	apiURL := flag.String("api-url", envOr("CIVO_API_URL", "https://api.civo.com"), "Civo API URL (CIVO_API_URL)")
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
@@ -65,7 +71,19 @@ func run() error {
 		clients[region] = c
 	}
 
-	exporter, err := collector.New(clients, regionList, splitNames(*collectorList), logger)
+	var prices collector.Prices
+	if *pricesFile != "" {
+		raw, err := os.ReadFile(*pricesFile)
+		if err != nil {
+			return fmt.Errorf("read prices: %w", err)
+		}
+		if prices, err = parsePrices(raw); err != nil {
+			return fmt.Errorf("parse prices %s: %w", *pricesFile, err)
+		}
+	}
+	exporter, err := collector.New(clients, collector.Config{
+		Regions: regionList, Collectors: splitNames(*collectorList), Prices: prices, Currency: *currency,
+	}, logger)
 	if err != nil {
 		return err
 	}
@@ -113,6 +131,27 @@ func durationEnv(name string, fallback time.Duration) time.Duration {
 		return d
 	}
 	return fallback
+}
+
+// parsePrices accepts numbers and numeric strings: helm --set renders prices as strings.
+func parsePrices(raw []byte) (collector.Prices, error) {
+	var values map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &values); err != nil {
+		return nil, err
+	}
+	prices := collector.Prices{}
+	for code, v := range values {
+		var s string
+		if json.Unmarshal(v, &s) == nil {
+			v = json.RawMessage(s)
+		}
+		f, err := strconv.ParseFloat(string(v), 64)
+		if err != nil {
+			return nil, fmt.Errorf("price of %s: %w", code, err)
+		}
+		prices[code] = f
+	}
+	return prices, nil
 }
 
 func splitNames(s string) []string {

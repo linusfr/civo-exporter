@@ -115,6 +115,36 @@ spec:
           annotations:
             summary: "Cluster {{`{{ $labels.name }}`}} runs {{`{{ $labels.version }}`}}; {{`{{ $labels.to }}`}} has been available for {{ $r.upgradeAvailableFor }}"
             description: Civo retires old versions; upgrade before it does.
+    {{- if .Values.charges.enabled }}
+    - name: civo-charges
+      rules:
+        - alert: CivoCostIncrease
+          expr: >-
+            (
+              sum by (currency) (civo_charge_cost{period="current"})
+              / sum by (currency) (civo_charge_cost{period="previous_to_date"}) > {{ $r.costIncrease.ratio }}
+            )
+            and on (currency)
+            (
+              sum by (currency) (civo_charge_cost{period="current"})
+              - sum by (currency) (civo_charge_cost{period="previous_to_date"}) > {{ $r.costIncrease.minimum }}
+            )
+            and on () day_of_month() >= 3
+          for: 6h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Civo costs this month are {{`{{ $value | humanize }}`}}x those of the same days last month"
+            description: "civo_charge_cost by code shows what grew. Costs come from the chart's price table, so check it is current."
+        - alert: CivoChargeUnpriced
+          expr: civo_charge_unpriced == 1
+          for: 1d
+          labels:
+            severity: info
+          annotations:
+            summary: "Civo charges {{`{{ $labels.code }}`}}, which the price table has no price for"
+            description: Its cost is missing from civo_charge_cost and CivoCostIncrease. Add it to charges.prices.
+    {{- end }}
     - name: civo-quota
       rules:
         - alert: CivoQuotaNearLimit

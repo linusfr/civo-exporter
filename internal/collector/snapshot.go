@@ -36,19 +36,38 @@ type Exporter struct {
 }
 
 // Collectors names every collector, in the order they run.
-var Collectors = []string{"objectstores", "volumes", "kubernetes", "loadbalancers", "dns", "quota"}
+var Collectors = []string{"objectstores", "volumes", "kubernetes", "loadbalancers", "dns", "quota", "charges"}
 
-// New builds an exporter over one client per region; account-wide resources (DNS, quota) are read from the first.
-// It runs the named collectors, or all of them when none are named: a token whose Civo role cannot read some
-// resources would otherwise fail those collectors on every refresh.
-func New(clients map[string]API, regions, collectors []string, logger *slog.Logger) (*Exporter, error) {
+// DefaultCollectors run when none are named. charges is left out: it needs a Civo role with billing access, which a
+// key that only reads resources does not have.
+var DefaultCollectors = Collectors[:len(Collectors)-1]
+
+// Config selects what the exporter reads.
+type Config struct {
+	Regions []string
+	// Collectors to run; DefaultCollectors when empty. A token whose Civo role cannot read some resources would
+	// otherwise fail those collectors on every refresh.
+	Collectors []string
+	// Prices and Currency turn charged usage into civo_charge_cost.
+	Prices   Prices
+	Currency string
+}
+
+// New builds an exporter over one client per region; account-wide resources (DNS, quota, charges) are read from the
+// first.
+func New(clients map[string]API, cfg Config, logger *slog.Logger) (*Exporter, error) {
+	names := cfg.Collectors
+	if len(names) == 0 {
+		names = DefaultCollectors
+	}
 	enabled := map[string]bool{}
-	for _, name := range collectors {
+	for _, name := range names {
 		if !slices.Contains(Collectors, name) {
 			return nil, fmt.Errorf("unknown collector %q, want one of %v", name, Collectors)
 		}
 		enabled[name] = true
 	}
+	regions := cfg.Regions
 	e := &Exporter{logger: logger, results: map[string]result{}}
 	for i, region := range regions {
 		c := clients[region]
@@ -62,12 +81,13 @@ func New(clients map[string]API, regions, collectors []string, logger *slog.Logg
 			e.sources = append(e.sources,
 				source{"dns", "", func() ([]prometheus.Metric, error) { return dnsMetrics(c) }},
 				source{"quota", "", func() ([]prometheus.Metric, error) { return quotaMetrics(c) }},
+				source{"charges", "", func() ([]prometheus.Metric, error) {
+					return chargeMetrics(c, cfg.Prices, cfg.Currency, time.Now())
+				}},
 			)
 		}
 	}
-	if len(enabled) > 0 {
-		e.sources = slices.DeleteFunc(e.sources, func(s source) bool { return !enabled[s.name] })
-	}
+	e.sources = slices.DeleteFunc(e.sources, func(s source) bool { return !enabled[s.name] })
 	return e, nil
 }
 

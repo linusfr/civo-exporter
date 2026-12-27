@@ -23,6 +23,7 @@ type fakeAPI struct {
 	domains   []civogo.DNSDomain
 	records   map[string][]civogo.DNSRecord
 	quota     civogo.Quota
+	charges   map[time.Time][]civogo.Charge
 	volumeErr error
 }
 
@@ -48,6 +49,10 @@ func (f *fakeAPI) ListDNSDomains() ([]civogo.DNSDomain, error) { return f.domain
 func (f *fakeAPI) ListDNSRecords(id string) ([]civogo.DNSRecord, error) { return f.records[id], nil }
 
 func (f *fakeAPI) GetQuota() (*civogo.Quota, error) { return &f.quota, nil }
+
+func (f *fakeAPI) ListCharges(from, _ time.Time) ([]civogo.Charge, error) {
+	return f.charges[from], nil
+}
 
 func account() *fakeAPI {
 	return &fakeAPI{
@@ -75,7 +80,8 @@ func account() *fakeAPI {
 }
 
 func newExporter(api API, collectors ...string) *Exporter {
-	e, err := New(map[string]API{"FRA1": api}, []string{"FRA1"}, collectors, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	e, err := New(map[string]API{"FRA1": api}, Config{Regions: []string{"FRA1"}, Collectors: collectors},
+		slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
 		panic(err)
 	}
@@ -97,7 +103,8 @@ func TestCollectorSelection(t *testing.T) {
 }
 
 func TestUnknownCollector(t *testing.T) {
-	if _, err := New(map[string]API{"FRA1": account()}, []string{"FRA1"}, []string{"volume"}, slog.Default()); err == nil {
+	cfg := Config{Regions: []string{"FRA1"}, Collectors: []string{"volume"}}
+	if _, err := New(map[string]API{"FRA1": account()}, cfg, slog.Default()); err == nil {
 		t.Fatal("unknown collector accepted")
 	}
 }
@@ -204,6 +211,21 @@ func metricString(m prometheus.Metric) string {
 }
 
 type constCollector struct{ m prometheus.Metric }
+
+// constMetrics serves a fixed set of metrics.
+type constMetrics []prometheus.Metric
+
+func (c constMetrics) Describe(ch chan<- *prometheus.Desc) {
+	for _, m := range c {
+		ch <- m.Desc()
+	}
+}
+
+func (c constMetrics) Collect(ch chan<- prometheus.Metric) {
+	for _, m := range c {
+		ch <- m
+	}
+}
 
 func (c constCollector) Describe(ch chan<- *prometheus.Desc) { ch <- c.m.Desc() }
 func (c constCollector) Collect(ch chan<- prometheus.Metric) { ch <- c.m }
