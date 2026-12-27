@@ -1,6 +1,8 @@
 package collector
 
 import (
+	"strings"
+
 	"github.com/civo/civogo"
 	"github.com/prometheus/client_golang/prometheus"
 )
@@ -35,7 +37,8 @@ func dnsMetrics(c API) ([]prometheus.Metric, error) {
 		}
 		byType := map[string]int{}
 		for _, r := range records {
-			byType[string(r.Type)]++
+			// Civo returns record types in the case they were created with, so "A" and "a" are the same type.
+			byType[strings.ToUpper(string(r.Type))]++
 		}
 		for t, n := range byType {
 			out = append(out, gauge(dnsRecords, float64(n), d.Name, t))

@@ -69,7 +69,7 @@ func account() *fakeAPI {
 			{ID: "lb2", Name: "leftover", State: "available", ClusterID: "k-gone"},
 		},
 		domains: []civogo.DNSDomain{{ID: "d1", Name: "example.com", Verified: true}},
-		records: map[string][]civogo.DNSRecord{"d1": {{Type: "A"}, {Type: "A"}, {Type: "TXT"}}},
+		records: map[string][]civogo.DNSRecord{"d1": {{Type: "A"}, {Type: "a"}, {Type: "txt"}}},
 		quota:   civogo.Quota{ObjectStoreGigabytesLimit: 1000, ObjectStoreGigabytesUsage: 500},
 	}
 }
