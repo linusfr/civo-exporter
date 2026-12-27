@@ -69,6 +69,7 @@ func New(clients map[string]API, cfg Config, logger *slog.Logger) (*Exporter, er
 	}
 	regions := cfg.Regions
 	e := &Exporter{logger: logger, results: map[string]result{}}
+	history := chargeHistory{}
 	for i, region := range regions {
 		c := clients[region]
 		e.sources = append(e.sources,
@@ -82,7 +83,7 @@ func New(clients map[string]API, cfg Config, logger *slog.Logger) (*Exporter, er
 				source{"dns", "", func() ([]prometheus.Metric, error) { return dnsMetrics(c) }},
 				source{"quota", "", func() ([]prometheus.Metric, error) { return quotaMetrics(c) }},
 				source{"charges", "", func() ([]prometheus.Metric, error) {
-					return chargeMetrics(c, cfg.Prices, cfg.Currency, time.Now())
+					return chargeMetrics(c, cfg.Prices, cfg.Currency, history, time.Now())
 				}},
 			)
 		}

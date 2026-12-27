@@ -47,8 +47,9 @@ would fail on every refresh.
 Civo's API reports what it charges in hours (and GB-hours for volumes), never in money. With `charges.enabled` the
 exporter reads those charges for this month, the same days of last month and last month in full, and turns them into
 `civo_charge_cost` with the price table in `charges.prices`. `CivoCostIncrease` fires when this month runs well ahead of
-last month; codes Civo charges that the table lacks show up in `civo_charge_unpriced`. The prices are yours to keep
-current with [Civo's pricing](https://www.civo.com/pricing).
+last month; codes Civo charges that the table lacks show up in `civo_charge_unpriced`. `civo_charge_month_cost` covers
+the last 12 calendar months at today's prices; closed months are read once per exporter start. The prices are yours to
+keep current with [Civo's pricing](https://www.civo.com/pricing).
 
 ## Develop
 

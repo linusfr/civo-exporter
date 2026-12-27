@@ -31,7 +31,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 17,
         "w": 12,
         "h": 9
       },
@@ -87,7 +87,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 23,
+        "y": 40,
         "w": 12,
         "h": 7
       },
@@ -119,7 +119,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 9,
+        "y": 26,
         "w": 12,
         "h": 8
       },
@@ -166,7 +166,7 @@
     },
     {
       "id": 4,
-      "title": "Volumes: attached vs. unattached size",
+      "title": "Volumes: size attached vs. unattached",
       "type": "piechart",
       "datasource": {
         "type": "prometheus",
@@ -174,7 +174,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 9,
+        "y": 26,
         "w": 12,
         "h": 8
       },
@@ -215,7 +215,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 37,
+        "y": 54,
         "w": 24,
         "h": 7
       },
@@ -264,7 +264,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 44,
+        "y": 0,
         "w": 12,
         "h": 8
       },
@@ -303,7 +303,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 44,
+        "y": 0,
         "w": 12,
         "h": 8
       },
@@ -343,6 +343,68 @@
       ]
     },
     {
+      "id": 13,
+      "title": "Cost per month, by charge code",
+      "type": "barchart",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "refId": "A",
+          "expr": "sum by (month, code) (civo_charge_month_cost)",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "rowField": "month",
+            "columnField": "code",
+            "valueField": "Value"
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "month\\code"
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "stacking": "normal",
+        "xField": "month\\code",
+        "legend": {
+          "displayMode": "list",
+          "placement": "right"
+        }
+      },
+      "description": "Prices come from the chart's price table, applied to every month."
+    },
+    {
       "id": 5,
       "title": "Kubernetes clusters",
       "type": "table",
@@ -352,7 +414,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 17,
+        "y": 34,
         "w": 24,
         "h": 6
       },
@@ -401,7 +463,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 23,
+        "y": 40,
         "w": 12,
         "h": 7
       },
@@ -448,7 +510,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 0,
+        "y": 17,
         "w": 12,
         "h": 9
       },
@@ -505,7 +567,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 47,
         "w": 12,
         "h": 7
       },
@@ -553,7 +615,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 30,
+        "y": 47,
         "w": 12,
         "h": 7
       },
