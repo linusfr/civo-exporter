@@ -41,10 +41,10 @@ percent = {"defaults": {"unit": "percentunit", "min": 0, "max": 1, "thresholds":
     {"color": "green", "value": None}, {"color": "orange", "value": 0.8}, {"color": "red", "value": 0.9}]}}, "overrides": []}
 
 panels = [
-    panel(1, "Object stores: used of quota", "bargauge", 0, 0, 12, 9,
-          [{"expr": "civo_objectstore_used_bytes / civo_objectstore_quota_bytes", "legendFormat": "{{name}}"}],
+    panel(1, "Object stores: used of maximum size", "bargauge", 0, 0, 12, 9,
+          [{"expr": "civo_objectstore_used_bytes / civo_objectstore_max_size_bytes", "legendFormat": "{{name}}"}],
           fieldConfig=percent, options={"orientation": "horizontal", "displayMode": "gradient"}),
-    panel(2, "Object stores: used over time", "timeseries", 12, 0, 12, 9,
+    panel(2, "Object stores: used over time", "timeseries", 12, 23, 12, 7,
           [{"expr": "civo_objectstore_used_bytes", "legendFormat": "{{name}}"}],
           fieldConfig={"defaults": {"unit": "bytes"}, "overrides": []}),
     panel(3, "Unattached volumes", "table", 0, 9, 12, 8,
@@ -70,7 +70,8 @@ panels = [
                   {"Value": "upgrade available", "to": "upgrade to"})),
     panel(6, "Nodes not active", "table", 0, 23, 12, 7,
           **table('civo_kubernetes_node_info{status!="ACTIVE"}', {}, hide=("Value",))),
-    panel(7, "Account quota used", "bargauge", 12, 23, 12, 7,
+    panel(7, "Account quota: usage of limit", "bargauge", 12, 0, 12, 9,
+          description="Civo's account limits. objectstore_gb counts the maximum sizes of all object stores, not the bytes in them.",
           [{"expr": "civo_quota_usage / (civo_quota_limit > 0)", "legendFormat": "{{resource}}"}],
           fieldConfig=percent, options={"orientation": "horizontal", "displayMode": "gradient"}),
     panel(8, "DNS records by domain", "table", 0, 30, 12, 7,

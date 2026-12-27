@@ -33,7 +33,7 @@ spec:
       rules:
         {{- range $severity := list "warning" "critical" }}
         - alert: CivoObjectStoreFillingUp
-          expr: civo_objectstore_used_bytes / civo_objectstore_quota_bytes > {{ index $r.objectStore $severity }}
+          expr: civo_objectstore_used_bytes / civo_objectstore_max_size_bytes > {{ index $r.objectStore $severity }}
           for: 30m
           labels:
             severity: {{ $severity }}
