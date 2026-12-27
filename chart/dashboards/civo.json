@@ -42,8 +42,9 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "civo_objectstore_used_bytes / civo_objectstore_max_size_bytes",
-          "legendFormat": "{{name}}"
+          "expr": "max by (region, name) (civo_objectstore_used_bytes / civo_objectstore_max_size_bytes)",
+          "legendFormat": "{{name}}",
+          "instant": true
         }
       ],
       "fieldConfig": {
@@ -458,8 +459,9 @@
             "uid": "${datasource}"
           },
           "refId": "A",
-          "expr": "civo_quota_usage / (civo_quota_limit > 0)",
-          "legendFormat": "{{resource}}"
+          "expr": "max by (resource) (civo_quota_usage / (civo_quota_limit > 0))",
+          "legendFormat": "{{resource}}",
+          "instant": true
         }
       ],
       "fieldConfig": {
