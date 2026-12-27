@@ -42,7 +42,7 @@ percent = {"defaults": {"unit": "percentunit", "min": 0, "max": 1, "thresholds":
 
 panels = [
     panel(1, "Object stores: used of maximum size", "bargauge", 0, 0, 12, 9,
-          [{"expr": "civo_objectstore_used_bytes / civo_objectstore_max_size_bytes", "legendFormat": "{{name}}"}],
+          [{"expr": "max by (region, name) (civo_objectstore_used_bytes / civo_objectstore_max_size_bytes)", "legendFormat": "{{name}}", "instant": True}],
           fieldConfig=percent, options={"orientation": "horizontal", "displayMode": "gradient"}),
     panel(2, "Object stores: used over time", "timeseries", 12, 23, 12, 7,
           [{"expr": "civo_objectstore_used_bytes", "legendFormat": "{{name}}"}],
@@ -71,7 +71,7 @@ panels = [
     panel(6, "Nodes not active", "table", 0, 23, 12, 7,
           **table('civo_kubernetes_node_info{status!="ACTIVE"}', {}, hide=("Value",))),
     panel(7, "Account quota: usage of limit", "bargauge", 12, 0, 12, 9,
-          [{"expr": "civo_quota_usage / (civo_quota_limit > 0)", "legendFormat": "{{resource}}"}],
+          [{"expr": "max by (resource) (civo_quota_usage / (civo_quota_limit > 0))", "legendFormat": "{{resource}}", "instant": True}],
           fieldConfig=percent, options={"orientation": "horizontal", "displayMode": "gradient"},
           description="Civo's account limits. objectstore_gb counts the maximum sizes of all object stores, not the bytes in them."),
     panel(8, "DNS records by domain", "table", 0, 30, 12, 7,
